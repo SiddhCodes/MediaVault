@@ -263,11 +263,16 @@ export function App() {
                 prev ? { ...prev, assetCount: Math.max(0, prev.assetCount - 1) } : prev,
               );
             }}
+            onOpenNewProject={() => setNewProjectOpen(true)}
           />
         ) : null}
 
         {activeNav === 'playground' ? (
-          <PlaygroundView project={activeProject} assets={assets} />
+          <PlaygroundView
+            project={activeProject}
+            assets={assets}
+            onOpenNewProject={() => setNewProjectOpen(true)}
+          />
         ) : null}
 
         {activeNav === 'api-keys' ? (
@@ -275,11 +280,16 @@ export function App() {
             project={activeProject}
             onProjectUpdated={handleProjectUpdated}
             onProjectDeleted={handleProjectDeleted}
+            onOpenNewProject={() => setNewProjectOpen(true)}
           />
         ) : null}
 
         {activeNav === 'presets' ? (
-          <PresetsView project={activeProject} onProjectUpdated={handleProjectUpdated} />
+          <PresetsView
+            project={activeProject}
+            onProjectUpdated={handleProjectUpdated}
+            onOpenNewProject={() => setNewProjectOpen(true)}
+          />
         ) : null}
       </main>
 

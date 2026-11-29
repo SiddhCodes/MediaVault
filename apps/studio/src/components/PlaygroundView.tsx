@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { buildMediaUrl } from '@mediavault/react';
-import { Check, Copy, Play } from 'lucide-react';
+import { Check, Copy, Play, Sliders } from 'lucide-react';
 import {
   formatBytes,
   getCdnBaseUrl,
@@ -9,15 +9,17 @@ import {
   type OutputFormat,
   type Project,
 } from '../lib/api.ts';
+import { EmptyProjectState } from './EmptyProjectState.tsx';
 
 interface PlaygroundViewProps {
   project: Project | null;
   assets: Asset[];
+  onOpenNewProject?: () => void;
 }
 
 type SnippetTab = 'img' | 'node' | 'react';
 
-export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
+export function PlaygroundView({ project, assets, onOpenNewProject }: PlaygroundViewProps) {
   const [selectedPath, setSelectedPath] = useState<string>('');
   const [useAutoWidth, setUseAutoWidth] = useState(false);
   const [width, setWidth] = useState<string>('640');
@@ -134,9 +136,12 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
 
   if (!project) {
     return (
-      <div className="p-6 text-[13px] text-[#666666]">
-        Select a project first to inspect live transformations.
-      </div>
+      <EmptyProjectState
+        title="No project selected"
+        description="Select or create a project first to inspect live transformations."
+        icon={Sliders}
+        onOpenNewProject={onOpenNewProject}
+      />
     );
   }
 

@@ -7,13 +7,15 @@ import {
   type PresetDefinition,
   type Project,
 } from '../lib/api.ts';
+import { EmptyProjectState } from './EmptyProjectState.tsx';
 
 interface PresetsViewProps {
   project: Project | null;
   onProjectUpdated: (project: Project) => void;
+  onOpenNewProject?: () => void;
 }
 
-export function PresetsView({ project, onProjectUpdated }: PresetsViewProps) {
+export function PresetsView({ project, onProjectUpdated, onOpenNewProject }: PresetsViewProps) {
   const [name, setName] = useState('');
   const [width, setWidth] = useState('256');
   const [height, setHeight] = useState('256');
@@ -25,9 +27,12 @@ export function PresetsView({ project, onProjectUpdated }: PresetsViewProps) {
 
   if (!project) {
     return (
-      <div className="w-full max-w-[880px] mx-auto px-6 py-6 text-[13px] text-[#666666]">
-        Select or create a project to configure named transformation presets.
-      </div>
+      <EmptyProjectState
+        title="No project selected"
+        description="Select or create a project to configure named transformation presets."
+        icon={Sparkles}
+        onOpenNewProject={onOpenNewProject}
+      />
     );
   }
 

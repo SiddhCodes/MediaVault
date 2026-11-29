@@ -21,6 +21,7 @@ import {
   type Asset,
   type Project,
 } from '../lib/api.ts';
+import { EmptyProjectState } from './EmptyProjectState.tsx';
 
 interface AssetsViewProps {
   project: Project | null;
@@ -30,6 +31,7 @@ interface AssetsViewProps {
   viewMode: 'grid' | 'list';
   onRefreshAssets: () => Promise<void>;
   onAssetDeleted: (assetId: string) => void;
+  onOpenNewProject?: () => void;
 }
 
 export function AssetsView({
@@ -40,6 +42,7 @@ export function AssetsView({
   viewMode,
   onRefreshAssets,
   onAssetDeleted,
+  onOpenNewProject,
 }: AssetsViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -56,11 +59,12 @@ export function AssetsView({
 
   if (!project) {
     return (
-      <div className="p-6">
-        <div className="p-8 bg-white border border-[#ebebeb] rounded-[8px] text-center text-[13px] text-[#666666]">
-          Select or create a project first to upload and inspect assets.
-        </div>
-      </div>
+      <EmptyProjectState
+        title="No project selected"
+        description="Select or create a project first to upload and inspect assets."
+        icon={ImageIcon}
+        onOpenNewProject={onOpenNewProject}
+      />
     );
   }
 

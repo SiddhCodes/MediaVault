@@ -2,17 +2,20 @@ import { useState } from 'react';
 import { Check, Copy, KeyRound, RefreshCw, ShieldAlert, Trash2 } from 'lucide-react';
 import { rotateSecretKey, updateProjectSettings, type Project } from '../lib/api.ts';
 import { DeleteProjectModal } from './DeleteProjectModal.tsx';
+import { EmptyProjectState } from './EmptyProjectState.tsx';
 
 interface ApiKeysViewProps {
   project: Project | null;
   onProjectUpdated: (project: Project) => void;
   onProjectDeleted: (project: Project) => void;
+  onOpenNewProject?: () => void;
 }
 
 export function ApiKeysView({
   project,
   onProjectUpdated,
   onProjectDeleted,
+  onOpenNewProject,
 }: ApiKeysViewProps) {
   const [copiedPublic, setCopiedPublic] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
@@ -25,9 +28,12 @@ export function ApiKeysView({
 
   if (!project) {
     return (
-      <div className="w-full max-w-[760px] mx-auto px-6 py-6 text-[13px] text-[#666666]">
-        Select or create a project to manage API keys.
-      </div>
+      <EmptyProjectState
+        title="No project selected"
+        description="Select or create a project to manage API keys."
+        icon={KeyRound}
+        onOpenNewProject={onOpenNewProject}
+      />
     );
   }
 
