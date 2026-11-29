@@ -7,6 +7,8 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ onSuccess }: LoginPageProps) {
+  const showDevLogin =
+    import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_LOGIN === 'true';
   const [email, setEmail] = useState('dev@mediavault.local');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,52 +89,56 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
           Continue with Google
         </a>
 
-        <div className="relative my-5 flex items-center">
-          <div className="flex-1 h-px bg-[#ebebeb]" />
-          <span className="px-3 text-[12px] text-[#8f8f8f]">or</span>
-          <div className="flex-1 h-px bg-[#ebebeb]" />
-        </div>
-
-        <form onSubmit={handleDevLogin} className="space-y-3">
-          <div>
-            <label
-              htmlFor="dev-email"
-              className="block text-[12px] font-medium text-[#666666] mb-1.5"
-            >
-              Dev Login Email (NODE_ENV=development)
-            </label>
-            <input
-              id="dev-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="dev@mediavault.local"
-              className="w-full h-9 px-3 text-[14px] text-[#171717] bg-white"
-              style={{
-                border: '1px solid var(--gray-200)',
-                borderRadius: 'var(--radius-sm)',
-              }}
-            />
-          </div>
-
-          {error ? (
-            <div className="text-[12px] text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2">
-              {error}
+        {showDevLogin ? (
+          <>
+            <div className="relative my-5 flex items-center">
+              <div className="flex-1 h-px bg-[#ebebeb]" />
+              <span className="px-3 text-[12px] text-[#8f8f8f]">or</span>
+              <div className="flex-1 h-px bg-[#ebebeb]" />
             </div>
-          ) : null}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-9 px-4 flex items-center justify-center gap-2 text-[14px] font-medium text-white bg-[#171717] hover:bg-[#383838] transition-colors disabled:opacity-50 cursor-pointer"
-            style={{ borderRadius: 'var(--radius-sm)' }}
-          >
-            <KeyRound size={15} strokeWidth={1.5} />
-            <span>{loading ? 'Signing in...' : 'Dev Login'}</span>
-            <ArrowRight size={14} strokeWidth={1.5} />
-          </button>
-        </form>
+            <form onSubmit={handleDevLogin} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="dev-email"
+                  className="block text-[12px] font-medium text-[#666666] mb-1.5"
+                >
+                  Dev Login Email (NODE_ENV=development)
+                </label>
+                <input
+                  id="dev-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="dev@mediavault.local"
+                  className="w-full h-9 px-3 text-[14px] text-[#171717] bg-white"
+                  style={{
+                    border: '1px solid var(--gray-200)',
+                    borderRadius: 'var(--radius-sm)',
+                  }}
+                />
+              </div>
+
+              {error ? (
+                <div className="text-[12px] text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2">
+                  {error}
+                </div>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full h-9 px-4 flex items-center justify-center gap-2 text-[14px] font-medium text-white bg-[#171717] hover:bg-[#383838] transition-colors disabled:opacity-50 cursor-pointer"
+                style={{ borderRadius: 'var(--radius-sm)' }}
+              >
+                <KeyRound size={15} strokeWidth={1.5} />
+                <span>{loading ? 'Signing in...' : 'Dev Login'}</span>
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </button>
+            </form>
+          </>
+        ) : null}
       </div>
     </div>
   );

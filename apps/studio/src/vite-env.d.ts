@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   readonly VITE_CDN_URL?: string;
+  readonly VITE_ENABLE_DEV_LOGIN?: string;
 }
 
 interface ImportMeta {
