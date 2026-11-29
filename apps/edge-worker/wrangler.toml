@@ -3,4 +3,4 @@ main = "src/index.ts"
 compatibility_date = "2026-01-01"
 
 [vars]
-ORIGIN_BASE_URL = "https://mediavault-api.onrender.com"
+ORIGIN_BASE_URL = "https://mediavault-fjtx.onrender.com"
