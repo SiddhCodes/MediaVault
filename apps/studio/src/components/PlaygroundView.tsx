@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { buildMediaUrl } from '@mediavault/react';
 import { Check, Copy, Play } from 'lucide-react';
 import {
@@ -20,7 +20,7 @@ type SnippetTab = 'img' | 'node' | 'react';
 export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
   const [selectedPath, setSelectedPath] = useState<string>('');
   const [useAutoWidth, setUseAutoWidth] = useState(false);
-  const [width, setWidth] = useState<number>(640);
+  const [width, setWidth] = useState<string>('640');
   const [height, setHeight] = useState<string>('');
   const [quality, setQuality] = useState<number>(80);
   const [crop, setCrop] = useState<CropMode>('fill');
@@ -37,6 +37,8 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
   const [snippetTab, setSnippetTab] = useState<SnippetTab>('react');
   const [copied, setCopied] = useState(false);
 
+  const inFlightRef = useRef(false);
+
   useEffect(() => {
     if (assets.length > 0 && !assets.some((a) => a.path === selectedPath)) {
       setSelectedPath(assets[0]!.path);
@@ -47,20 +49,51 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
 
   const cdnBaseUrl = getCdnBaseUrl();
 
+  const numericWidth = useMemo(() => {
+    const trimmed = width.trim();
+    if (!trimmed) return undefined;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed <= 0) return undefined;
+    return Math.min(4096, Math.max(1, Math.round(parsed)));
+  }, [width]);
+
+  const numericHeight = useMemo(() => {
+    const trimmed = height.trim();
+    if (!trimmed) return undefined;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed <= 0) return undefined;
+    return Math.min(4096, Math.max(1, Math.round(parsed)));
+  }, [height]);
+
   const transformUrl = useMemo(() => {
     if (!project || !selectedPath) return '';
     return buildMediaUrl(cdnBaseUrl, project.publicKey, selectedPath, {
-      width: preset ? undefined : useAutoWidth ? 'auto' : width,
-      height: preset || !height ? undefined : Number(height),
+      width: preset ? undefined : useAutoWidth ? 'auto' : numericWidth,
+      height: preset ? undefined : numericHeight,
       quality: preset ? undefined : quality,
       crop: preset ? undefined : crop,
       format,
       preset: preset || undefined,
     });
-  }, [cdnBaseUrl, project, selectedPath, preset, useAutoWidth, width, height, quality, crop, format]);
+  }, [
+    cdnBaseUrl,
+    project,
+    selectedPath,
+    preset,
+    useAutoWidth,
+    numericWidth,
+    numericHeight,
+    quality,
+    crop,
+    format,
+  ]);
 
-  const runPreview = async (targetUrl: string) => {
-    if (!targetUrl) return;
+  const latestTransformUrlRef = useRef(transformUrl);
+  latestTransformUrlRef.current = transformUrl;
+
+  const runPreview = useCallback(async (targetUrl: string) => {
+    if (!targetUrl || inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -81,13 +114,15 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Preview failed');
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
-  };
+  }, []);
 
+  // Only fetch an initial preview automatically when the active project or selected asset changes
   useEffect(() => {
-    if (transformUrl && project && !project.requireSignedUrls) {
-      void runPreview(transformUrl);
+    if (project && !project.requireSignedUrls && selectedPath && latestTransformUrlRef.current) {
+      void runPreview(latestTransformUrlRef.current);
     }
     return () => {
       setPreviewUrl((prev) => {
@@ -95,7 +130,7 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
         return null;
       });
     };
-  }, [transformUrl, project]);
+  }, [project?.id, project?.requireSignedUrls, selectedPath, runPreview]);
 
   if (!project) {
     return (
@@ -119,7 +154,7 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
     node: `const url = mv.url({\n  path: "${selectedPath}",\n  transforms: { ${
       preset
         ? `preset: "${preset}", format: "${format}"`
-        : `width: ${useAutoWidth ? '"auto"' : width}${height ? `, height: ${height}` : ''}, quality: ${quality}, crop: "${crop}", format: "${format}"`
+        : `${useAutoWidth ? 'width: "auto"' : numericWidth ? `width: ${numericWidth}` : 'width: "auto"'}${numericHeight ? `, height: ${numericHeight}` : ''}, quality: ${quality}, crop: "${crop}", format: "${format}"`
     } }\n});`,
     react: `<MediaImage\n  src="${selectedPath}"\n  alt="${selectedPath}"${
       selectedAsset ? `\n  width={${selectedAsset.width}}\n  height={${selectedAsset.height}}\n  blurhash="${selectedAsset.blurhash}"` : ''
@@ -130,10 +165,16 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
     } }}\n/>`,
   };
 
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void runPreview(transformUrl);
+  };
+
   return (
     <div className="px-6 py-6 grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-[22px]">
       {/* Controls Panel */}
-      <div
+      <form
+        onSubmit={handleSubmit}
         className="bg-white p-4 space-y-4 h-fit"
         style={{
           border: '1px solid var(--gray-200)',
@@ -143,19 +184,21 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
         <div className="flex items-center justify-between">
           <h2 className="text-[14px] font-semibold text-[#171717]">Transform Controls</h2>
           <button
-            type="button"
+            type="submit"
             disabled={!transformUrl || loading}
-            onClick={() => void runPreview(transformUrl)}
             className="h-8 px-2.5 flex items-center gap-1.5 text-[12px] font-medium text-white bg-[#171717] hover:bg-[#383838] rounded-[6px] disabled:opacity-50 cursor-pointer"
           >
             <Play size={12} strokeWidth={1.5} />
-            <span>Run</span>
+            <span>{loading ? 'Running...' : 'Run'}</span>
           </button>
         </div>
 
         <div>
-          <label className="block text-[12px] font-medium text-[#666666] mb-1">Asset</label>
+          <label htmlFor="pg-asset" className="block text-[12px] font-medium text-[#666666] mb-1">
+            Asset
+          </label>
           <select
+            id="pg-asset"
             value={selectedPath}
             onChange={(e) => setSelectedPath(e.target.value)}
             className="w-full h-9 px-2.5 text-[13px] bg-white border border-[#ebebeb] rounded-[6px]"
@@ -170,10 +213,11 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
         </div>
 
         <div>
-          <label className="block text-[12px] font-medium text-[#666666] mb-1">
+          <label htmlFor="pg-preset" className="block text-[12px] font-medium text-[#666666] mb-1">
             Named Preset (optional)
           </label>
           <select
+            id="pg-preset"
             value={preset}
             onChange={(e) => setPreset(e.target.value)}
             className="w-full h-9 px-2.5 text-[13px] bg-white border border-[#ebebeb] rounded-[6px]"
@@ -192,7 +236,9 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[12px] font-medium text-[#666666]">Width</label>
+                  <label htmlFor="pg-width" className="text-[12px] font-medium text-[#666666]">
+                    Width
+                  </label>
                   <label className="flex items-center gap-1 text-[11px] text-[#666666] cursor-pointer">
                     <input
                       type="checkbox"
@@ -203,20 +249,26 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
                   </label>
                 </div>
                 <input
+                  id="pg-width"
                   type="number"
                   min={1}
                   max={4096}
                   disabled={useAutoWidth}
                   value={width}
-                  onChange={(e) => setWidth(Math.max(1, Number(e.target.value) || 1))}
+                  placeholder="auto"
+                  onChange={(e) => setWidth(e.target.value)}
                   className="w-full h-9 px-2.5 text-[13px] tabular-nums border border-[#ebebeb] rounded-[6px] disabled:bg-[#fafafa]"
                 />
               </div>
               <div>
-                <label className="block text-[12px] font-medium text-[#666666] mb-1">
+                <label
+                  htmlFor="pg-height"
+                  className="block text-[12px] font-medium text-[#666666] mb-1"
+                >
                   Height (optional)
                 </label>
                 <input
+                  id="pg-height"
                   type="number"
                   min={1}
                   max={4096}
@@ -230,10 +282,13 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
 
             <div>
               <div className="flex items-center justify-between text-[12px] mb-1">
-                <span className="font-medium text-[#666666]">Quality</span>
+                <label htmlFor="pg-quality" className="font-medium text-[#666666]">
+                  Quality
+                </label>
                 <span className="tabular-nums font-medium text-[#171717]">{quality}</span>
               </div>
               <input
+                id="pg-quality"
                 type="range"
                 min={1}
                 max={100}
@@ -244,8 +299,11 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
             </div>
 
             <div>
-              <label className="block text-[12px] font-medium text-[#666666] mb-1">Crop</label>
+              <label htmlFor="pg-crop" className="block text-[12px] font-medium text-[#666666] mb-1">
+                Crop
+              </label>
               <select
+                id="pg-crop"
                 value={crop}
                 onChange={(e) => setCrop(e.target.value as CropMode)}
                 className="w-full h-9 px-2.5 text-[13px] bg-white border border-[#ebebeb] rounded-[6px]"
@@ -261,8 +319,11 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
         ) : null}
 
         <div>
-          <label className="block text-[12px] font-medium text-[#666666] mb-1">Format</label>
+          <label htmlFor="pg-format" className="block text-[12px] font-medium text-[#666666] mb-1">
+            Format
+          </label>
           <select
+            id="pg-format"
             value={format}
             onChange={(e) => setFormat(e.target.value as OutputFormat)}
             className="w-full h-9 px-2.5 text-[13px] bg-white border border-[#ebebeb] rounded-[6px]"
@@ -274,7 +335,7 @@ export function PlaygroundView({ project, assets }: PlaygroundViewProps) {
             <option value="png">f-png</option>
           </select>
         </div>
-      </div>
+      </form>
 
       {/* Live Preview & Telemetry */}
       <div className="space-y-4 min-w-0">

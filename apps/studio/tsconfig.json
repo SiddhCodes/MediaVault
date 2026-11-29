@@ -17,5 +17,5 @@
       "@mediavault/react": ["../../packages/react-sdk/src/index.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "tests"]
 }

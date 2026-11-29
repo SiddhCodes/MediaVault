@@ -25,7 +25,7 @@ export function ApiKeysView({
 
   if (!project) {
     return (
-      <div className="p-6 text-[13px] text-[#666666]">
+      <div className="w-full max-w-[760px] mx-auto px-6 py-6 text-[13px] text-[#666666]">
         Select or create a project to manage API keys.
       </div>
     );
@@ -62,7 +62,7 @@ export function ApiKeysView({
   };
 
   return (
-    <div className="px-6 py-6 max-w-[760px] space-y-6">
+    <div className="w-full max-w-[760px] mx-auto px-6 py-6 space-y-6">
       <div
         className="bg-white p-5 space-y-5"
         style={{

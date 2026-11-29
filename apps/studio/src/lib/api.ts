@@ -1,12 +1,15 @@
 export const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 export function getCdnBaseUrl(): string {
-  const explicit = import.meta.env.VITE_CDN_URL;
-  if (explicit && explicit.trim().length > 0) {
-    return explicit.trim().replace(/\/+$/, '');
+  const explicit = import.meta.env.VITE_CDN_URL?.trim();
+  if (explicit) {
+    const trimmed = explicit.replace(/\/+$/, '');
+    return trimmed.endsWith('/cdn') ? trimmed : `${trimmed}/cdn`;
   }
-  const base = API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '');
-  return `${base}/cdn`;
+  const base = (
+    API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '')
+  ).replace(/\/+$/, '');
+  return base ? `${base}/cdn` : '/cdn';
 }
 
 export interface User {

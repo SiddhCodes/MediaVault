@@ -25,7 +25,7 @@ export function PresetsView({ project, onProjectUpdated }: PresetsViewProps) {
 
   if (!project) {
     return (
-      <div className="p-6 text-[13px] text-[#666666]">
+      <div className="w-full max-w-[880px] mx-auto px-6 py-6 text-[13px] text-[#666666]">
         Select or create a project to configure named transformation presets.
       </div>
     );
@@ -82,7 +82,7 @@ export function PresetsView({ project, onProjectUpdated }: PresetsViewProps) {
   };
 
   return (
-    <div className="px-6 py-6 max-w-[880px] space-y-6">
+    <div className="w-full max-w-[880px] mx-auto px-6 py-6 space-y-6">
       {/* Add Preset Form */}
       <form
         onSubmit={handleAddPreset}
